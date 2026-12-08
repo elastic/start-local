@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Lint
-        uses: reviewdog/action-markdownlint@3667398db9118d7e78f7a63d10e26ce454ba5f58  # v0.26.2
+        uses: reviewdog/action-markdownlint@75adfd11b700cea77130d08584e2706152ab28fd  # v0.34.2
         with:
           reporter: github-pr-check
           filter_mode: nofilter
