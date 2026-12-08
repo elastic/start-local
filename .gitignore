@@ -1,2 +1,12 @@
 lib/
 elastic-start-local
+
+# macOS
+.DS_Store
+
+# IDE (IntelliJ IDEA)
+.idea/
+*.iml
+
+# bashunit cache
+.bashunit/
