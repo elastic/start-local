@@ -130,8 +130,9 @@ creates the containers itself. What is specific to this variant:
 
 - Every container is a VM with its own memory limit (the `container` default is 1 GB). The script uses
   `ES_LOCAL_MEMORY` (default `4g`), `KIBANA_LOCAL_MEMORY` (`3g`) and `EDOT_LOCAL_MEMORY` (`1g`), which you can set
-  as ENV variables before the installation. Changing them in `.env` applies to Kibana and EDOT at the next `start.sh`;
-  for Elasticsearch you need to run `down.sh` (erases the data) and `up.sh`.
+  as ENV variables before the installation. Changes in `.env` (memory, version, ports, ...) are applied at the next
+  `start.sh`: if the Elasticsearch settings changed, its container is re-created (data is kept in the volume), and
+  Kibana and EDOT are re-created at every start. An unchanged, running Elasticsearch container is left alone.
 - Containers can't resolve each other by name, so Kibana and EDOT connect to the IP of the Elasticsearch container.
   Since it can change, `start.sh` re-creates the Kibana and EDOT containers at every start (data is kept in volumes).
 - `up.sh` and `down.sh` create and remove containers, volumes and network; there is no `docker-compose.yml`.

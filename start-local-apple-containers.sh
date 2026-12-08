@@ -667,6 +667,25 @@ container_ip() {
     | head -n 1 \
     | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' || true
 }
+
+# File with the fingerprint of the settings used to create the Elasticsearch container
+es_fingerprint_file="$script_dir/.elasticsearch.fingerprint"
+
+# Prints a fingerprint of the settings used to create the Elasticsearch container, to detect
+# when the container has to be re-created (same defaults as create_elasticsearch_container in up.sh)
+es_fingerprint() {
+  printf '%s\n' \
+    "${CONTAINER_NETWORK_NAME:-}" \
+    "${ES_LOCAL_VERSION:-}" \
+    "${ES_LOCAL_CONTAINER_NAME:-}" \
+    "${ES_LOCAL_VOLUME_NAME:-}" \
+    "${ES_LOCAL_PORT:-}" \
+    "${ES_LOCAL_PASSWORD:-}" \
+    "${ES_LOCAL_JAVA_OPTS:-}" \
+    "${ES_LOCAL_DISK_SPACE_REQUIRED:-85%}" \
+    "${ES_LOCAL_MEMORY:-4g}" \
+    | cksum
+}
 EOM
   } > ./common.sh
 }
@@ -788,6 +807,8 @@ create_elasticsearch_container() {
     printf '%s\n' "$output"
     return 1
   fi
+
+  es_fingerprint > "$es_fingerprint_file"
 
   echo "done (created)."
   return 0
@@ -1088,6 +1109,23 @@ check_license() {
   fi
 }
 
+# Apply the settings of .env to the Elasticsearch container, as "docker compose up" does:
+# if they changed since the container was created, re-create it (up.sh creates it from the
+# current .env). An unchanged container, running or not, is kept. Data is in a volume, so it is kept.
+refresh_elasticsearch_container() {
+  # Missing container: start_container reports it.
+  container_exists "${ES_LOCAL_CONTAINER_NAME}" || return 0
+
+  stored="$(cat "$es_fingerprint_file" 2>/dev/null || true)"
+  if [ "$stored" = "$(es_fingerprint)" ]; then
+    return 0
+  fi
+
+  echo "The Elasticsearch settings changed, re-creating '${ES_LOCAL_CONTAINER_NAME}'. Data is kept."
+  remove_container "${ES_LOCAL_CONTAINER_NAME}"
+  "$script_dir/up.sh"
+}
+
 main() {
   # Check disk space
   available_gb=$(($(df -k / | awk 'NR==2 {print $4}') / 1024 / 1024))
@@ -1101,6 +1139,8 @@ main() {
     # shellcheck disable=SC2034
     read -r line
   fi
+
+  refresh_elasticsearch_container || exit 1
 
   # Start Elasticsearch and wait for it to respond to REST requests.
   start_container "${ES_LOCAL_CONTAINER_NAME}" || exit 1
@@ -1295,6 +1335,7 @@ main() {
   remove_container "${ES_LOCAL_CONTAINER_NAME}"
   remove_volume "${ES_LOCAL_VOLUME_NAME}"
   remove_network
+  rm -f "$es_fingerprint_file"
 }
 
 main
@@ -1351,6 +1392,7 @@ main() {
   "$script_dir/down.sh" || true
 
   rm -f "$script_dir/.env"
+  rm -f "$script_dir/.elasticsearch.fingerprint"
   rm -f "$script_dir/common.sh"
   rm -f "$script_dir/up.sh"
   rm -f "$script_dir/down.sh"
