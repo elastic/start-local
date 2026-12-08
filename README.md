@@ -90,8 +90,8 @@ curl -fsSL https://elastic.co/start-local | sh -s -- --edot
 
 This command will install the latest Elasticsearch, Kibana and EDOT collector.
 
-[Here](https://www.elastic.co/docs/reference/opentelemetry) you can find more information about
-Elastic Distributions of OpenTelemetry (EDOT).
+You can find more information in the
+[Elastic Distributions of OpenTelemetry (EDOT) documentation](https://www.elastic.co/docs/reference/opentelemetry).
 
 ### 🌐 Endpoints
 
